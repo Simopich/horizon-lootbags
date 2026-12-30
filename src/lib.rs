@@ -1244,14 +1244,32 @@ impl Hooks for LootBagsMod {
         );
     }
 
-    fn config_loading(&self, _host: HostSide, event: &mut ConfigLoadingEvent<'_>) {
+    fn config_loading(&self, host: HostSide, event: &mut ConfigLoadingEvent<'_>) {
         if event.config.mod_id != "lootbags" {
             return;
         }
+        let data = match host {
+            HostSide::Server(s) => s.data_files(),
+            HostSide::Client(c) => c.data_files(),
+        };
         if event.config.file == SERVER_CONFIG_FILE {
-            apply_server_toml(&event.config.text);
+            if let Ok(p) = mod_api::ConfigPath::new("server.toml")
+                && let Ok(bytes) = data.read(&p)
+                && let Ok(txt) = std::str::from_utf8(&bytes)
+            {
+                apply_server_toml(txt);
+            } else {
+                apply_server_toml(&event.config.text);
+            }
         } else if event.config.file == TABLES_CONFIG_FILE {
-            apply_tables_json(&event.config.text);
+            if let Ok(p) = mod_api::ConfigPath::new("tables.json")
+                && let Ok(bytes) = data.read(&p)
+                && let Ok(txt) = std::str::from_utf8(&bytes)
+            {
+                apply_tables_json(txt);
+            } else {
+                apply_tables_json(&event.config.text);
+            }
         }
     }
 
