@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "lootbags:rare_bag",
+    "lootbags:rare_bag",
+    "lootbags:rare_bag",
+    "lootbags:rare_bag"
+  ],
+  "result": {
+    "id": "lootbags:epic_bag",
+    "count": 1
+  }
+}

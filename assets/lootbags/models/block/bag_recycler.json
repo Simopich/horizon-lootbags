@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "lootbags:block/bag_recycler_top",
+    "bottom": "lootbags:block/bag_recycler_bottom",
+    "side": "lootbags:block/bag_recycler_side"
+  }
+}

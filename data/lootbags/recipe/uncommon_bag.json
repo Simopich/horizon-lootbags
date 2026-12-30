@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "lootbags:common_bag",
+    "lootbags:common_bag",
+    "lootbags:common_bag",
+    "lootbags:common_bag"
+  ],
+  "result": {
+    "id": "lootbags:uncommon_bag",
+    "count": 1
+  }
+}

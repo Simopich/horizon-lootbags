@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "EHE",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "E": "minecraft:emerald",
+    "H": "minecraft:hopper",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "lootbags:bag_recycler",
+    "count": 1
+  }
+}

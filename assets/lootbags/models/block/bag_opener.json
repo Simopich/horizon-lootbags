@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "lootbags:block/bag_opener_top",
+    "bottom": "lootbags:block/bag_opener_bottom",
+    "side": "lootbags:block/bag_opener_side"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "item.lootbags.common_bag": "Common Loot Bag",
+  "item.lootbags.uncommon_bag": "Uncommon Loot Bag",
+  "item.lootbags.rare_bag": "Rare Loot Bag",
+  "item.lootbags.epic_bag": "Epic Loot Bag",
+  "item.lootbags.legendary_bag": "Legendary Loot Bag",
+  "block.lootbags.bag_recycler": "Bag Recycler",
+  "item.lootbags.bag_recycler": "Bag Recycler",
+  "block.lootbags.bag_opener": "Bag Opener",
+  "item.lootbags.bag_opener": "Bag Opener"
+}

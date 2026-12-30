@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PBP",
+    "CHC",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:oak_planks",
+    "B": "minecraft:gold_ingot",
+    "C": "minecraft:copper_ingot",
+    "H": "minecraft:hopper"
+  },
+  "result": {
+    "id": "lootbags:bag_opener",
+    "count": 1
+  }
+}

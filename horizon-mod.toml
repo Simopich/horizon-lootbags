@@ -1,0 +1,13 @@
+id = "lootbags"
+name = "LootBags"
+version = "0.1.1"
+description = "Five-tier drawstring loot bags for Horizon Skyblock with mob drops, a Bag Recycler, and an automatic Bag Opener with hopper support and upward export."
+authors = ["Simopich"]
+license = "MIT"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+[wasm]
+sha512 = "8c29490c69e3dd3a32c4e1339c248d8b51fe77344142e6042ca99486cb390896d75547a8d2e525def49ea951cbc4c3868b3c702cb0ac4044f22a36ab52e97ea0"
+toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"
