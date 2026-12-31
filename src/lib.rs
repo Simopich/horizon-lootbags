@@ -32,6 +32,28 @@ use crate::config::{
 /// Monotonic entropy counter combined with entity/world state for deterministic variety.
 static RNG_COUNTER: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
 
+/// Guards one-time lazy loading of `.horizon-mod-data/lootbags/*` outside `Phase::Config`.
+static MOD_DATA_LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn ensure_mod_data_loaded(host: &dyn Host) {
+    if MOD_DATA_LOADED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let data = host.data_files();
+    if let Ok(p) = mod_api::ConfigPath::new("server.toml")
+        && let Ok(bytes) = data.read(&p)
+        && let Ok(txt) = std::str::from_utf8(&bytes)
+    {
+        apply_server_toml(txt);
+    }
+    if let Ok(p) = mod_api::ConfigPath::new("tables.json")
+        && let Ok(bytes) = data.read(&p)
+        && let Ok(txt) = std::str::from_utf8(&bytes)
+    {
+        apply_tables_json(txt);
+    }
+}
+
 /// Number of server ticks the Bag Opener waits per bag (1 second).
 pub const OPENER_INTERVAL_TICKS: i32 = 20;
 
@@ -600,6 +622,7 @@ impl ItemPart for LootBagItemPart {
         let HostSide::Server(host) = host else {
             return Some(InteractionResult::Success);
         };
+        ensure_mod_data_loaded(host);
         let player = host.player(event.player)?;
         let creative = player.is_creative(host).unwrap_or(false);
 
@@ -1244,32 +1267,17 @@ impl Hooks for LootBagsMod {
         );
     }
 
-    fn config_loading(&self, host: HostSide, event: &mut ConfigLoadingEvent<'_>) {
+    fn config_loading(&self, _host: HostSide, event: &mut ConfigLoadingEvent<'_>) {
         if event.config.mod_id != "lootbags" {
             return;
         }
-        let data = match host {
-            HostSide::Server(s) => s.data_files(),
-            HostSide::Client(c) => c.data_files(),
-        };
+        // NOTE: Horizon 26.4.1 forbids calling `data_files()` inside Phase::Config.
+        // Apply the config text here; `.horizon-mod-data/lootbags/*` fallback overrides
+        // are loaded safely once via `ensure_mod_data_loaded` outside Phase::Config.
         if event.config.file == SERVER_CONFIG_FILE {
-            if let Ok(p) = mod_api::ConfigPath::new("server.toml")
-                && let Ok(bytes) = data.read(&p)
-                && let Ok(txt) = std::str::from_utf8(&bytes)
-            {
-                apply_server_toml(txt);
-            } else {
-                apply_server_toml(&event.config.text);
-            }
+            apply_server_toml(&event.config.text);
         } else if event.config.file == TABLES_CONFIG_FILE {
-            if let Ok(p) = mod_api::ConfigPath::new("tables.json")
-                && let Ok(bytes) = data.read(&p)
-                && let Ok(txt) = std::str::from_utf8(&bytes)
-            {
-                apply_tables_json(txt);
-            } else {
-                apply_tables_json(&event.config.text);
-            }
+            apply_tables_json(&event.config.text);
         }
     }
 
@@ -1291,6 +1299,7 @@ impl Hooks for LootBagsMod {
     }
 
     fn living_drops(&self, host: &mut dyn ServerHost, event: &mut LivingDropsEvent<'_>) -> Flow {
+        ensure_mod_data_loaded(host);
         // Never modify player death drops.
         if event.player.is_some() || event.cancelled {
             return Flow::Continue;
