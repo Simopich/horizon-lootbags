@@ -561,6 +561,34 @@ fn read_nbt_int(nbt: &mod_api::Compound, key: &str, default: i32) -> i32 {
     }
 }
 
+fn write_recycler_open_waila(nbt: &mut mod_api::Compound, points: i32, selected_idx: i32) {
+    let tier = BagTier::from_index(selected_idx);
+    let mut ow = mod_api::Compound::new();
+    ow.insert(
+        "lines".into(),
+        Tag::List(vec![
+            Tag::String(format!("Points: {points}").as_str().into()),
+            Tag::String(
+                format!("Target: {} ({} pts)", tier.short_name(), tier.point_value())
+                    .as_str()
+                    .into(),
+            ),
+        ]),
+    );
+    nbt.insert("open_waila".into(), Tag::Compound(ow));
+}
+
+fn write_opener_open_waila(nbt: &mut mod_api::Compound, fill: i32) {
+    let mut ow = mod_api::Compound::new();
+    let mut bar = mod_api::Compound::new();
+    bar.insert("label".into(), Tag::String("Output Fill".into()));
+    bar.insert("value".into(), Tag::Int(fill.clamp(0, 15)));
+    bar.insert("max".into(), Tag::Int(15));
+    bar.insert("color".into(), Tag::String("#FFB300".into()));
+    ow.insert("bar".into(), Tag::Compound(bar));
+    nbt.insert("open_waila".into(), Tag::Compound(ow));
+}
+
 fn stack_matches_item(host: &dyn Host, stack: &ItemStack, item_id: &str) -> bool {
     Identifier::parse(item_id)
         .ok()
@@ -773,8 +801,16 @@ impl BlockEntityPart for BagRecyclerPart {
             }
         }
 
+        let prev_points = read_nbt_int(&event.entity.nbt, NBT_POINTS, -1);
+        let prev_selected = read_nbt_int(&event.entity.nbt, NBT_SELECTED, -1);
         event.entity.nbt.insert(NBT_POINTS.into(), Tag::Int(points));
         event.entity.nbt.insert(NBT_SELECTED.into(), Tag::Int(selected));
+        if prev_points != points
+            || prev_selected != selected
+            || !event.entity.nbt.contains_key(&"open_waila".into())
+        {
+            write_recycler_open_waila(&mut event.entity.nbt, points, selected);
+        }
         event.entity.data[REC_DATA_POINTS] = points;
         event.entity.data[REC_DATA_SELECTED] = selected;
     }
@@ -897,12 +933,14 @@ impl BlockEntityPart for BagRecyclerPart {
             BTN_PREV_TIER => {
                 let next = selected.prev() as i32;
                 event.entity.nbt.insert(NBT_SELECTED.into(), Tag::Int(next));
+                write_recycler_open_waila(&mut event.entity.nbt, points, next);
                 ensure_len(&mut event.entity.data, REC_DATA_LEN);
                 event.entity.data[REC_DATA_SELECTED] = next;
             }
             BTN_NEXT_TIER => {
                 let next = selected.next() as i32;
                 event.entity.nbt.insert(NBT_SELECTED.into(), Tag::Int(next));
+                write_recycler_open_waila(&mut event.entity.nbt, points, next);
                 ensure_len(&mut event.entity.data, REC_DATA_LEN);
                 event.entity.data[REC_DATA_SELECTED] = next;
             }
@@ -928,6 +966,7 @@ impl BlockEntityPart for BagRecyclerPart {
                     return;
                 }
                 event.entity.nbt.insert(NBT_POINTS.into(), Tag::Int(remaining));
+                write_recycler_open_waila(&mut event.entity.nbt, remaining, selected as i32);
                 ensure_len(&mut event.entity.data, REC_DATA_LEN);
                 event.entity.data[REC_DATA_POINTS] = remaining;
             }
@@ -1013,7 +1052,11 @@ impl BlockEntityPart for BagOpenerPart {
         let Some(tier) = input_tier else {
             event.entity.data[OPN_DATA_TIMER] = 0;
             let fill = opener_fill_ratio(&event.entity.items);
+            let prev = read_nbt_int(&event.entity.nbt, NBT_OPENER_FILL, -1);
             event.entity.nbt.insert(NBT_OPENER_FILL.into(), Tag::Int(fill));
+            if prev != fill || !event.entity.nbt.contains_key(&"open_waila".into()) {
+                write_opener_open_waila(&mut event.entity.nbt, fill);
+            }
             return;
         };
 
@@ -1022,7 +1065,11 @@ impl BlockEntityPart for BagOpenerPart {
         if !opener_has_room(&event.entity.items, max_rolls) {
             event.entity.data[OPN_DATA_TIMER] = 0;
             let fill = opener_fill_ratio(&event.entity.items);
+            let prev = read_nbt_int(&event.entity.nbt, NBT_OPENER_FILL, -1);
             event.entity.nbt.insert(NBT_OPENER_FILL.into(), Tag::Int(fill));
+            if prev != fill || !event.entity.nbt.contains_key(&"open_waila".into()) {
+                write_opener_open_waila(&mut event.entity.nbt, fill);
+            }
             return;
         }
 
@@ -1079,7 +1126,11 @@ impl BlockEntityPart for BagOpenerPart {
         }
 
         let fill = opener_fill_ratio(&event.entity.items);
+        let prev = read_nbt_int(&event.entity.nbt, NBT_OPENER_FILL, -1);
         event.entity.nbt.insert(NBT_OPENER_FILL.into(), Tag::Int(fill));
+        if prev != fill || !event.entity.nbt.contains_key(&"open_waila".into()) {
+            write_opener_open_waila(&mut event.entity.nbt, fill);
+        }
     }
 
     fn block_entity_tick_post(
